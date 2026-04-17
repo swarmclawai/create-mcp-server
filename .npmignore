@@ -1,0 +1,12 @@
+spec.md
+src/
+tests/
+tsup.config.ts
+tsconfig.json
+vitest.config.ts
+.github/
+.gitignore
+.vitest/
+coverage/
+*.tsbuildinfo
+tmp/
