@@ -37,6 +37,45 @@ paths:
           schema: { type: string }
 `;
 
+const XQUIK_YAML = `openapi: 3.1.0
+info:
+  title: Xquik API
+  version: "1.0"
+servers:
+  - url: https://xquik.com
+components:
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: x-api-key
+paths:
+  /api/v1/x/tweets/search:
+    get:
+      operationId: searchTweets
+      summary: Search X posts
+      security:
+        - apiKey: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string }
+        - name: queryType
+          in: query
+          schema:
+            type: string
+            enum: [Latest, Top]
+            default: Latest
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 20
+`;
+
 describe("openapi → mcp", () => {
   it("converts every operation into a tool", () => {
     const c = convertOpenApiText(PETSTORE_YAML, ".yaml");
@@ -96,6 +135,20 @@ paths:
     });
     const c = convertOpenApiText(json, ".json");
     expect(c.tools[0].name).toBe("xget");
+  });
+
+  it("preserves Xquik search query parameter metadata", () => {
+    const c = convertOpenApiText(XQUIK_YAML, ".yaml");
+    const search = c.tools.find((t) => t.name === "searchtweets");
+    expect(search).toBeDefined();
+    const props = search!.inputSchema.properties as Record<string, Record<string, unknown>>;
+    expect(search!.description).toBe("Search X posts");
+    expect(search!.method).toBe("get");
+    expect(search!.path).toBe("/api/v1/x/tweets/search");
+    expect(search!.inputSchema.required as string[]).toContain("q");
+    expect(props.queryType?.enum).toEqual(["Latest", "Top"]);
+    expect(props.queryType?.default).toBe("Latest");
+    expect(props.limit?.maximum).toBe(200);
   });
 
   it("formatGeneratedFile produces valid-looking TypeScript", () => {
